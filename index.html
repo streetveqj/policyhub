@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PolicyHub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & tokens ── */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --ink:       #1c1c2b;
+  --paper:     #f7f4ef;
+  --card:      #ffffff;
+  --accent:    #b94f2c;
+  --accent2:   #2c6e4f;
+  --muted:     #767688;
+  --border:    #e0d9d0;
+  --sidebar:   #1c1c2b;
+  --sidebar-w: 256px;
+  --top-h:     58px;
+  --radius:    12px;
+  --shadow:    0 2px 12px rgba(28,28,43,0.08);
+  --shadow-lg: 0 8px 32px rgba(28,28,43,0.14);
+  --font-body: 'Source Sans 3', sans-serif;
+  --font-head: 'Playfair Display', serif;
+  --transition: 0.18s ease;
+}
+
+html, body { height:100%; }
+body { font-family:var(--font-body); background:var(--paper); color:var(--ink); font-size:14px; line-height:1.5; overflow:hidden; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+/* ── Top bar ── */
+.topbar {
+  position:fixed; top:0; left:0; right:0; height:var(--top-h);
+  background:var(--sidebar);
+  display:flex; align-items:center; padding:0 24px; gap:20px;
+  z-index:200;
+  border-bottom:1px solid rgba(255,255,255,0.06);
+}
+.logo {
+  font-family:var(--font-head);
+  font-size:20px; color:#fff; letter-spacing:0.01em;
+  flex-shrink:0;
+}
+.logo em { color:#e8856a; font-style:normal; }
+
+.topbar-search {
+  flex:1; max-width:520px;
+  display:flex; align-items:center; gap:10px;
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:8px; padding:0 14px;
+  transition:border-color var(--transition);
+}
+.topbar-search:focus-within {
+  border-color:rgba(232,133,106,0.6);
+  background:rgba(255,255,255,0.12);
+}
+.topbar-search input {
+  flex:1; background:none; border:none; outline:none;
+  color:#fff; font-family:var(--font-body); font-size:13.5px;
+  padding:9px 0;
+}
+.topbar-search input::placeholder { color:rgba(255,255,255,0.38); }
+.search-ico { color:rgba(255,255,255,0.4); font-size:15px; }
+
+.topbar-right { margin-left:auto; display:flex; align-items:center; gap:10px; }
+.org-badge {
+  font-size:11px; font-weight:600; letter-spacing:0.06em;
+  background:rgba(255,255,255,0.1); color:rgba(255,255,255,0.7);
+  padding:4px 10px; border-radius:20px;
+}
+.admin-link {
+  font-size:12px; color:rgba(255,255,255,0.5);
+  text-decoration:none; padding:5px 10px;
+  border:1px solid rgba(255,255,255,0.15); border-radius:6px;
+  transition:all var(--transition);
+}
+.admin-link:hover { color:#fff; border-color:rgba(255,255,255,0.3); }
+
+/* ── Shell ── */
+.shell {
+  display:flex;
+  margin-top:var(--top-h);
+  height:calc(100vh - var(--top-h));
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  width:var(--sidebar-w); flex-shrink:0;
+  background:var(--sidebar);
+  overflow-y:auto; padding:20px 12px;
+  border-right:1px solid rgba(255,255,255,0.05);
+}
+.sidebar-section { margin-bottom:28px; }
+.sidebar-heading {
+  font-size:10px; font-weight:600; letter-spacing:0.12em;
+  text-transform:uppercase; color:rgba(255,255,255,0.3);
+  padding:0 10px; margin-bottom:8px;
+}
+.nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding:9px 10px; border-radius:8px;
+  cursor:pointer; color:rgba(255,255,255,0.6);
+  font-size:13.5px; font-weight:400;
+  transition:all var(--transition);
+  user-select:none;
+}
+.nav-item:hover { background:rgba(255,255,255,0.07); color:#fff; }
+.nav-item.active { background:rgba(185,79,44,0.25); color:#e8856a; font-weight:600; }
+.nav-item.active .nav-icon { opacity:1; }
+.nav-icon { font-size:15px; opacity:0.7; flex-shrink:0; }
+.nav-count {
+  margin-left:auto; font-size:10px; font-weight:600;
+  background:rgba(255,255,255,0.1); color:rgba(255,255,255,0.5);
+  padding:2px 7px; border-radius:10px;
+}
+.nav-item.active .nav-count { background:rgba(185,79,44,0.35); color:#e8856a; }
+
+.sidebar-divider {
+  height:1px; background:rgba(255,255,255,0.07);
+  margin:4px 0 16px;
+}
+
+/* ── Main ── */
+.main { flex:1; overflow-y:auto; padding:28px 28px 40px; }
+
+.page-title {
+  font-family:var(--font-head);
+  font-size:26px; font-weight:400; margin-bottom:4px;
+}
+.page-sub { font-size:13px; color:var(--muted); margin-bottom:22px; }
+
+.toolbar {
+  display:flex; align-items:center; gap:10px;
+  margin-bottom:20px;
+}
+.sort-label { font-size:12px; color:var(--muted); }
+.sort-select {
+  font-size:12.5px; border:1px solid var(--border);
+  border-radius:7px; padding:5px 10px;
+  background:var(--card); color:var(--ink);
+  cursor:pointer; outline:none;
+  font-family:var(--font-body);
+}
+.result-count { margin-left:auto; font-size:12px; color:var(--muted); }
+
+/* ── Policy grid ── */
+.policy-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));
+  gap:16px;
+}
+
+.policy-card {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px;
+  cursor:default;
+  transition:all var(--transition);
+  position:relative;
+  display:flex; flex-direction:column;
+  animation:fadeUp 0.25s ease both;
+}
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(8px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.policy-card:hover {
+  box-shadow:var(--shadow-lg);
+  border-color:rgba(185,79,44,0.3);
+  transform:translateY(-2px);
+}
+.card-stripe {
+  position:absolute; top:0; left:0; right:0; height:3px;
+  border-radius:var(--radius) var(--radius) 0 0;
+  background:var(--accent); opacity:0;
+  transition:opacity var(--transition);
+}
+.policy-card:hover .card-stripe { opacity:1; }
+
+.card-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:10px; }
+.card-cat-pill {
+  font-size:10px; font-weight:700; letter-spacing:0.07em;
+  text-transform:uppercase; padding:3px 9px;
+  border-radius:20px; border:1px solid;
+}
+.card-ver { font-size:11px; color:var(--muted); margin-top:2px; }
+
+.card-title {
+  font-family:var(--font-head);
+  font-size:16px; font-weight:600; line-height:1.3;
+  margin-bottom:8px;
+}
+.card-desc {
+  font-size:12.5px; color:var(--muted);
+  line-height:1.6; flex:1; margin-bottom:16px;
+}
+
+.card-footer {
+  display:flex; align-items:center; justify-content:space-between;
+  padding-top:14px;
+  border-top:1px solid var(--border);
+}
+.card-meta { font-size:11px; color:var(--muted); }
+.card-meta strong { color:var(--ink); }
+
+.card-btns { display:flex; gap:6px; }
+.btn {
+  font-family:var(--font-body);
+  font-size:11.5px; font-weight:600;
+  padding:6px 13px; border-radius:20px;
+  border:1px solid var(--border);
+  cursor:pointer; text-decoration:none;
+  display:inline-flex; align-items:center; gap:5px;
+  transition:all var(--transition);
+  background:var(--paper); color:var(--ink);
+}
+.btn:hover { background:var(--ink); color:#fff; border-color:var(--ink); }
+.btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+.btn.primary:hover { background:#9c3e20; border-color:#9c3e20; }
+
+/* Status badges */
+.status-badge {
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:10px; font-weight:700; letter-spacing:0.05em;
+  padding:3px 8px; border-radius:20px;
+}
+.status-badge.live   { background:#e6f4ed; color:#1a6b3c; }
+.status-badge.draft  { background:#fff3e0; color:#8a5a00; }
+.status-badge.review { background:#e8eaf6; color:#3449a8; }
+
+/* Coming soon card */
+.policy-card.coming-soon {
+  opacity:0.75;
+  background: repeating-linear-gradient(
+    135deg,
+    #ffffff,
+    #ffffff 10px,
+    #faf8f5 10px,
+    #faf8f5 20px
+  );
+}
+.policy-card.coming-soon:hover {
+  transform:none;
+  box-shadow:none;
+  border-color:var(--border);
+  cursor:default;
+}
+.policy-card.coming-soon .card-stripe { background:#9b59b6; }
+.policy-card.coming-soon:hover .card-stripe { opacity:1; }
+.coming-soon-badge {
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:10px; font-weight:700; letter-spacing:0.07em;
+  text-transform:uppercase; padding:3px 9px;
+  border-radius:20px; background:#f3e8ff; color:#6b21a8;
+  border:1px solid #d8b4fe;
+}
+.coming-soon-note {
+  font-size:11.5px; color:#9b59b6; font-style:italic; margin-top:4px;
+}
+.status-dot { width:5px; height:5px; border-radius:50%; background:currentColor; }
+
+/* Empty state */
+.empty-state {
+  grid-column:1/-1;
+  text-align:center; padding:60px 20px; color:var(--muted);
+}
+.empty-state .emoji { font-size:40px; margin-bottom:14px; }
+.empty-state h3 { font-family:var(--font-head); font-size:20px; color:var(--ink); margin-bottom:6px; }
+
+/* Category colour map */
+.cat-hr      { color:#b94f2c; border-color:#f0cfc4; background:#fdf3f0; }
+.cat-finance { color:#2c6e4f; border-color:#b8ddc8; background:#edf7f2; }
+.cat-it      { color:#2c4a8a; border-color:#b8c8e8; background:#edf2fc; }
+.cat-ops     { color:#7a4e2c; border-color:#ddc8b0; background:#faf3ec; }
+.cat-health  { color:#6e2c5a; border-color:#d8b0cc; background:#f7edf4; }
+
+/* Toast */
+.toast {
+  position:fixed; bottom:24px; right:24px;
+  background:var(--ink); color:#fff;
+  padding:10px 18px; border-radius:8px;
+  font-size:13px; box-shadow:var(--shadow-lg);
+  opacity:0; transform:translateY(10px);
+  transition:all 0.25s; pointer-events:none; z-index:999;
+}
+.toast.show { opacity:1; transform:translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ── TOP BAR ── -->
+<header class="topbar">
+  <div class="logo" id="logoText">Policy<em>Hub</em></div>
+  <div class="topbar-search">
+    <span class="search-ico">🔍</span>
+    <input type="text" id="globalSearch" placeholder="Search policies, topics, keywords…" autocomplete="off">
+  </div>
+  <div class="topbar-right">
+    <span class="org-badge" id="orgBadge">Organisation</span>
+    <a href="admin.html" class="admin-link">⚙ Admin</a>
+  </div>
+</header>
+
+<!-- ── SHELL ── -->
+<div class="shell">
+
+  <!-- ── SIDEBAR ── -->
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-heading">Browse</div>
+      <div class="nav-item active" data-cat="all" onclick="setCategory('all', this)">
+        <span class="nav-icon">🗂</span> All Policies
+        <span class="nav-count" id="count-all">—</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-heading">Categories</div>
+      <div id="catNav"><!-- injected --></div>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-heading">Filter</div>
+      <div class="nav-item" data-filter="live" onclick="setFilter('live', this)">
+        <span class="nav-icon">✅</span> Live Policies
+      </div>
+      <div class="nav-item" data-filter="review" onclick="setFilter('review', this)">
+        <span class="nav-icon">🔄</span> Under Review
+      </div>
+      <div class="nav-item" data-filter="recent" onclick="setFilter('recent', this)">
+        <span class="nav-icon">🆕</span> Updated Recently
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── MAIN ── -->
+  <main class="main">
+    <div class="page-title" id="pageTitle">All Policies</div>
+    <div class="page-sub" id="pageSub">Browse and download your organisation's policy documents</div>
+
+    <div class="toolbar">
+      <span class="sort-label">Sort by</span>
+      <select class="sort-select" id="sortSelect" onchange="render()">
+        <option value="az">A–Z</option>
+        <option value="recent">Most Recently Updated</option>
+        <option value="cat">Category</option>
+      </select>
+      <span class="result-count" id="resultCount"></span>
+    </div>
+
+    <div class="policy-grid" id="policyGrid"><!-- injected --></div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+// ── State ──
+let activeCat    = 'all';
+let activeFilter = null;
+let searchQuery  = '';
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded', () => {
+  const cfg = POLICYHUB_CONFIG;
+  document.title = cfg.orgName + ' — PolicyHub';
+  document.getElementById('logoText').innerHTML = 'Policy<em>Hub</em>';
+  document.getElementById('orgBadge').textContent = cfg.orgName;
+
+  buildCatNav();
+  updateCounts();
+  render();
+
+  document.getElementById('globalSearch').addEventListener('input', e => {
+    searchQuery = e.target.value.trim().toLowerCase();
+    activeCat = 'all';
+    activeFilter = null;
+    setAllNavsInactive();
+    document.querySelector('[data-cat="all"]').classList.add('active');
+    render();
+  });
+});
+
+// ── Build sidebar category nav ──
+function buildCatNav() {
+  const nav = document.getElementById('catNav');
+  POLICYHUB_CONFIG.categories.forEach(cat => {
+    const div = document.createElement('div');
+    div.className = 'nav-item';
+    div.dataset.cat = cat.id;
+    div.onclick = () => setCategory(cat.id, div);
+    div.innerHTML = `
+      <span class="nav-icon">${cat.icon}</span>
+      ${cat.label}
+      <span class="nav-count" id="count-${cat.id}">—</span>`;
+    nav.appendChild(div);
+  });
+}
+
+// ── Update sidebar counts ──
+function updateCounts() {
+  const visible = POLICYHUB_CONFIG.policies.filter(p => p.status === 'live' || p.status === 'coming');
+  document.getElementById('count-all').textContent = visible.length;
+  POLICYHUB_CONFIG.categories.forEach(cat => {
+    const el = document.getElementById('count-' + cat.id);
+    if (el) el.textContent = visible.filter(p => p.category === cat.id).length;
+  });
+}
+
+// ── Navigation ──
+function setAllNavsInactive() {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+}
+function setCategory(cat, el) {
+  activeCat = cat;
+  activeFilter = null;
+  searchQuery = '';
+  document.getElementById('globalSearch').value = '';
+  setAllNavsInactive();
+  el.classList.add('active');
+  render();
+}
+function setFilter(filter, el) {
+  activeFilter = filter;
+  activeCat = 'all';
+  searchQuery = '';
+  document.getElementById('globalSearch').value = '';
+  setAllNavsInactive();
+  el.classList.add('active');
+  render();
+}
+
+// ── Filter + sort ──
+function getFiltered() {
+  // Show live AND coming soon to employees
+  let data = POLICYHUB_CONFIG.policies.filter(p => p.status === 'live' || p.status === 'coming');
+
+  if (searchQuery) {
+    data = data.filter(p =>
+      p.title.toLowerCase().includes(searchQuery) ||
+      p.description.toLowerCase().includes(searchQuery) ||
+      (p.owner || '').toLowerCase().includes(searchQuery)
+    );
+    return data;
+  }
+
+  if (activeCat !== 'all') data = data.filter(p => p.category === activeCat);
+
+  if (activeFilter === 'review') {
+    data = POLICYHUB_CONFIG.policies.filter(p => p.status === 'review');
+  } else if (activeFilter === 'recent') {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 60);
+    data = data.filter(p => p.status === 'live' && new Date(p.updated) >= cutoff);
+  }
+
+  const sort = document.getElementById('sortSelect').value;
+  if (sort === 'az')     data = [...data].sort((a,b) => a.title.localeCompare(b.title));
+  if (sort === 'recent') data = [...data].sort((a,b) => new Date(b.updated) - new Date(a.updated));
+  if (sort === 'cat')    data = [...data].sort((a,b) => a.category.localeCompare(b.category));
+
+  return data;
+}
+
+// ── Render ──
+function render() {
+  const data = getFiltered();
+  const grid = document.getElementById('policyGrid');
+
+  // page title
+  const titleEl = document.getElementById('pageTitle');
+  const subEl   = document.getElementById('pageSub');
+  if (searchQuery) {
+    titleEl.textContent = `Search: "${searchQuery}"`;
+    subEl.textContent   = '';
+  } else if (activeCat !== 'all') {
+    const cat = POLICYHUB_CONFIG.categories.find(c => c.id === activeCat);
+    titleEl.textContent = cat ? cat.label : 'Policies';
+    subEl.textContent   = '';
+  } else {
+    titleEl.textContent = 'All Policies';
+    subEl.textContent   = 'Browse and download your organisation\'s policy documents';
+  }
+
+  document.getElementById('resultCount').textContent =
+    data.length + (data.length === 1 ? ' document' : ' documents');
+
+  if (data.length === 0) {
+    grid.innerHTML = `<div class="empty-state">
+      <div class="emoji">🔍</div>
+      <h3>No policies found</h3>
+      <p>Try adjusting your search or browse a different category.</p>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = data.map((p, i) => cardHTML(p, i)).join('');
+}
+
+function catClass(catId) { return 'cat-' + catId; }
+function catLabel(catId) {
+  const c = POLICYHUB_CONFIG.categories.find(c => c.id === catId);
+  return c ? c.label : catId;
+}
+function fmtDate(d) {
+  return new Date(d).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+}
+
+function cardHTML(p, i) {
+  const docsPath = 'docs/' + (p.file || '');
+  const isComing = p.status === 'coming';
+
+  if (isComing) {
+    return `
+    <div class="policy-card coming-soon" style="animation-delay:${i * 0.04}s">
+      <div class="card-stripe"></div>
+      <div class="card-top">
+        <span class="card-cat-pill ${catClass(p.category)}">${catLabel(p.category)}</span>
+        <span class="coming-soon-badge">🕐 Coming Soon</span>
+      </div>
+      <div class="card-title" style="color:var(--muted)">${p.title}</div>
+      <div class="card-desc">${p.description}</div>
+      <div class="coming-soon-note">This policy is currently being developed and will be published shortly.</div>
+      <div class="card-footer" style="margin-top:12px">
+        <div class="card-meta">
+          <span style="font-size:11px;color:#9b59b6">Policy in preparation</span>
+        </div>
+        <div class="card-btns">
+          <span class="btn" style="opacity:0.4;cursor:not-allowed;pointer-events:none">🔒 Not yet available</span>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  return `
+  <div class="policy-card" style="animation-delay:${i * 0.04}s">
+    <div class="card-stripe"></div>
+    <div class="card-top">
+      <span class="card-cat-pill ${catClass(p.category)}">${catLabel(p.category)}</span>
+      <span class="card-ver">${p.version}</span>
+    </div>
+    <div class="card-title">${p.title}</div>
+    <div class="card-desc">${p.description}</div>
+    <div class="card-footer">
+      <div class="card-meta">
+        Updated <strong>${fmtDate(p.updated)}</strong><br>
+        <span style="font-size:10.5px">Owner: ${p.owner || '—'}</span>
+      </div>
+      <div class="card-btns">
+        <a href="${docsPath}" target="_blank" class="btn" onclick="trackOpen('${p.title}')">👁 View</a>
+        <a href="${docsPath}" download class="btn primary">⬇ Download</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+function trackOpen(title) {
+  showToast('Opening: ' + title);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>

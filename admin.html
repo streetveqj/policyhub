@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PolicyHub — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --ink:       #1c1c2b;
+  --paper:     #f7f4ef;
+  --card:      #ffffff;
+  --accent:    #b94f2c;
+  --green:     #2c6e4f;
+  --amber:     #8a5a00;
+  --blue:      #2c4a8a;
+  --muted:     #767688;
+  --border:    #e0d9d0;
+  --sidebar:   #1c1c2b;
+  --radius:    10px;
+  --shadow:    0 2px 12px rgba(28,28,43,0.08);
+  --shadow-lg: 0 8px 32px rgba(28,28,43,0.16);
+  --font-body: 'Source Sans 3', sans-serif;
+  --font-head: 'Playfair Display', serif;
+  --t:         0.18s ease;
+}
+
+html, body { height:100%; }
+body { font-family:var(--font-body); background:var(--paper); color:var(--ink); font-size:13.5px; overflow:hidden; }
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+/* ── Login screen ── */
+#loginScreen {
+  position:fixed; inset:0; z-index:1000;
+  background:var(--sidebar);
+  display:flex; align-items:center; justify-content:center;
+}
+.login-box {
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:16px; padding:44px 40px;
+  width:360px; text-align:center;
+  backdrop-filter:blur(10px);
+}
+.login-logo {
+  font-family:var(--font-head);
+  font-size:28px; color:#fff; margin-bottom:4px;
+}
+.login-logo em { color:#e8856a; font-style:normal; }
+.login-sub { font-size:13px; color:rgba(255,255,255,0.4); margin-bottom:30px; }
+.login-label { display:block; text-align:left; font-size:11px; font-weight:600;
+  letter-spacing:0.07em; text-transform:uppercase; color:rgba(255,255,255,0.4); margin-bottom:6px; }
+.login-input {
+  width:100%; padding:11px 14px;
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:8px; color:#fff;
+  font-family:var(--font-body); font-size:14px;
+  outline:none; margin-bottom:18px;
+  transition:border-color var(--t);
+}
+.login-input:focus { border-color:#e8856a; }
+.login-btn {
+  width:100%; padding:12px;
+  background:var(--accent); color:#fff;
+  border:none; border-radius:8px;
+  font-family:var(--font-body); font-size:14px; font-weight:600;
+  cursor:pointer; transition:opacity var(--t);
+}
+.login-btn:hover { opacity:0.88; }
+.login-error {
+  color:#ff8a7a; font-size:12px; margin-top:12px;
+  min-height:18px;
+}
+
+/* ── App shell ── */
+#appShell { display:none; height:100vh; flex-direction:column; }
+#appShell.visible { display:flex; }
+
+/* ── Top bar ── */
+.topbar {
+  height:56px; background:var(--sidebar);
+  display:flex; align-items:center; padding:0 22px; gap:16px;
+  flex-shrink:0; border-bottom:1px solid rgba(255,255,255,0.06);
+}
+.logo { font-family:var(--font-head); font-size:19px; color:#fff; }
+.logo em { color:#e8856a; font-style:normal; }
+.admin-pill {
+  font-size:10px; font-weight:700; letter-spacing:0.1em;
+  background:rgba(185,79,44,0.35); color:#e8856a;
+  padding:3px 9px; border-radius:20px; text-transform:uppercase;
+}
+.topbar-right { margin-left:auto; display:flex; gap:10px; }
+.top-btn {
+  font-family:var(--font-body); font-size:12px; font-weight:500;
+  padding:6px 13px; border-radius:7px; cursor:pointer;
+  border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.6);
+  background:none; transition:all var(--t);
+}
+.top-btn:hover { color:#fff; border-color:rgba(255,255,255,0.35); }
+.top-btn.logout { color:#ff8a7a; border-color:rgba(255,138,122,0.3); }
+.top-btn.logout:hover { background:rgba(255,138,122,0.1); }
+
+/* ── Body layout ── */
+.body-wrap { display:flex; flex:1; overflow:hidden; }
+
+/* ── Sidebar ── */
+.sidebar {
+  width:210px; flex-shrink:0;
+  background:var(--sidebar);
+  padding:18px 10px; overflow-y:auto;
+  border-right:1px solid rgba(255,255,255,0.05);
+}
+.s-section { margin-bottom:24px; }
+.s-heading {
+  font-size:10px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase;
+  color:rgba(255,255,255,0.3); padding:0 8px; margin-bottom:7px;
+}
+.s-item {
+  display:flex; align-items:center; gap:9px;
+  padding:8px 8px; border-radius:7px; cursor:pointer;
+  color:rgba(255,255,255,0.55); font-size:13px;
+  transition:all var(--t); user-select:none;
+}
+.s-item:hover { background:rgba(255,255,255,0.07); color:#fff; }
+.s-item.active { background:rgba(185,79,44,0.22); color:#e8856a; font-weight:600; }
+
+/* ── Main content ── */
+.main-content { flex:1; overflow-y:auto; padding:26px 28px 40px; }
+
+/* ── Stats row ── */
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:26px; }
+.stat-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:16px 18px;
+}
+.stat-num { font-family:var(--font-head); font-size:32px; line-height:1; margin-bottom:4px; }
+.stat-label { font-size:11.5px; color:var(--muted); font-weight:500; }
+.stat-sub { font-size:11px; margin-top:5px; }
+.stat-sub.green { color:var(--green); }
+.stat-sub.amber { color:var(--amber); }
+.stat-sub.muted { color:var(--muted); }
+
+/* ── Section header ── */
+.section-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:16px;
+}
+.section-title { font-family:var(--font-head); font-size:20px; font-weight:600; }
+.section-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+
+/* ── Buttons ── */
+.btn {
+  display:inline-flex; align-items:center; gap:6px;
+  font-family:var(--font-body); font-size:13px; font-weight:600;
+  padding:8px 16px; border-radius:8px; border:none;
+  cursor:pointer; transition:all var(--t); text-decoration:none;
+}
+.btn-primary { background:var(--green); color:#fff; }
+.btn-primary:hover { opacity:0.88; }
+.btn-secondary { background:var(--paper); color:var(--ink); border:1px solid var(--border); }
+.btn-secondary:hover { background:var(--border); }
+.btn-danger { background:#fef2f2; color:#c0392b; border:1px solid #fecaca; }
+.btn-danger:hover { background:#fee2e2; }
+.btn-sm { padding:5px 11px; font-size:12px; }
+
+/* ── Table ── */
+.table-wrap {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:var(--radius); overflow:hidden;
+}
+.table-toolbar {
+  display:flex; align-items:center; gap:10px;
+  padding:12px 16px; border-bottom:1px solid var(--border);
+  background:#fafaf8;
+}
+.tbl-search {
+  display:flex; align-items:center; gap:8px;
+  background:var(--paper); border:1px solid var(--border);
+  border-radius:7px; padding:6px 12px; flex:1; max-width:340px;
+}
+.tbl-search input {
+  border:none; background:none; outline:none;
+  font-family:var(--font-body); font-size:12.5px; color:var(--ink); flex:1;
+}
+.filter-sel {
+  font-size:12px; border:1px solid var(--border); border-radius:7px;
+  padding:5px 10px; background:var(--paper); color:var(--ink);
+  cursor:pointer; outline:none; font-family:var(--font-body);
+}
+
+table { width:100%; border-collapse:collapse; }
+thead th {
+  text-align:left; padding:10px 14px;
+  font-size:10.5px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase;
+  color:var(--muted); background:#fafaf8; border-bottom:1px solid var(--border);
+}
+tbody tr { border-bottom:1px solid #f2ede7; transition:background var(--t); }
+tbody tr:last-child { border-bottom:none; }
+tbody tr:hover { background:#fdfaf7; }
+td { padding:11px 14px; vertical-align:middle; }
+
+.doc-cell { display:flex; align-items:center; gap:11px; }
+.doc-ico {
+  width:32px; height:32px; border-radius:7px;
+  background:#fdf3f0; display:flex; align-items:center; justify-content:center;
+  font-size:15px; flex-shrink:0;
+}
+.doc-name { font-weight:600; font-size:13px; }
+.doc-file { font-size:11px; color:var(--muted); margin-top:1px; }
+
+.status-pill {
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:20px;
+}
+.status-pill.live   { background:#e6f4ed; color:#1a6b3c; }
+.status-pill.draft  { background:#fff3e0; color:var(--amber); }
+.status-pill.review { background:#e8eaf6; color:var(--blue); }
+.status-pill.coming { background:#f3e8ff; color:#6b21a8; }
+.s-dot { width:5px; height:5px; border-radius:50%; background:currentColor; }
+
+.action-cell { display:flex; gap:5px; }
+.icon-btn {
+  width:30px; height:30px; border-radius:7px;
+  border:1px solid var(--border); background:var(--paper);
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:13px; transition:all var(--t);
+}
+.icon-btn:hover { background:var(--ink); border-color:var(--ink); filter:brightness(10); }
+.icon-btn.danger:hover { background:#c0392b; border-color:#c0392b; }
+
+/* ── Modal ── */
+.overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.48);
+  z-index:500; display:none; align-items:center; justify-content:center;
+  padding:20px;
+}
+.overlay.open { display:flex; }
+.modal {
+  background:var(--card); border-radius:14px;
+  width:100%; max-width:560px; max-height:88vh; overflow-y:auto;
+  box-shadow:var(--shadow-lg); padding:30px;
+  animation:modalIn 0.2s ease;
+}
+@keyframes modalIn {
+  from { opacity:0; transform:scale(0.97) translateY(8px); }
+  to   { opacity:1; transform:scale(1) translateY(0); }
+}
+.modal-head {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:22px;
+}
+.modal-title { font-family:var(--font-head); font-size:20px; }
+.modal-close {
+  background:none; border:none; font-size:22px;
+  cursor:pointer; color:var(--muted); line-height:1;
+  transition:color var(--t);
+}
+.modal-close:hover { color:var(--ink); }
+
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.form-group { margin-bottom:16px; }
+.form-label {
+  display:block; font-size:11.5px; font-weight:700;
+  letter-spacing:0.04em; margin-bottom:6px; color:var(--ink);
+}
+.form-label span { color:var(--accent); }
+.form-input, .form-select, .form-textarea {
+  width:100%; padding:9px 12px;
+  border:1.5px solid var(--border); border-radius:8px;
+  font-family:var(--font-body); font-size:13px;
+  background:var(--paper); color:var(--ink);
+  outline:none; transition:border-color var(--t);
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color:var(--accent); background:#fff;
+}
+.form-textarea { min-height:80px; resize:vertical; }
+.form-hint { font-size:11px; color:var(--muted); margin-top:5px; }
+
+.upload-zone {
+  border:2px dashed var(--border); border-radius:9px;
+  padding:22px; text-align:center; cursor:pointer;
+  color:var(--muted); font-size:12.5px;
+  transition:all var(--t);
+}
+.upload-zone:hover, .upload-zone.drag { border-color:var(--accent); background:#fdf3f0; color:var(--accent); }
+.upload-icon { font-size:26px; margin-bottom:8px; }
+.upload-name { font-size:12px; color:var(--green); margin-top:6px; font-weight:600; }
+
+.modal-foot {
+  display:flex; gap:10px; margin-top:24px;
+  padding-top:18px; border-top:1px solid var(--border);
+}
+.modal-foot .btn { flex:1; justify-content:center; }
+
+/* ── Confirm modal ── */
+.confirm-modal {
+  background:var(--card); border-radius:12px;
+  width:100%; max-width:380px;
+  box-shadow:var(--shadow-lg); padding:28px;
+  animation:modalIn 0.2s ease; text-align:center;
+}
+.confirm-icon { font-size:36px; margin-bottom:14px; }
+.confirm-title { font-family:var(--font-head); font-size:18px; margin-bottom:8px; }
+.confirm-msg { font-size:13px; color:var(--muted); margin-bottom:22px; line-height:1.5; }
+.confirm-btns { display:flex; gap:10px; }
+.confirm-btns .btn { flex:1; justify-content:center; }
+
+/* ── Instructions panel ── */
+.info-panel {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:22px 24px; margin-bottom:20px;
+}
+.info-panel h3 { font-family:var(--font-head); font-size:17px; margin-bottom:12px; }
+.step-list { list-style:none; counter-reset:steps; }
+.step-list li {
+  counter-increment:steps;
+  display:flex; gap:12px; align-items:flex-start;
+  padding:9px 0; border-bottom:1px solid var(--border);
+  font-size:13px; line-height:1.5;
+}
+.step-list li:last-child { border-bottom:none; }
+.step-list li::before {
+  content:counter(steps);
+  flex-shrink:0; width:22px; height:22px;
+  background:var(--accent); color:#fff;
+  border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:700; margin-top:1px;
+}
+.code-inline {
+  font-family:monospace; background:#f3f0eb;
+  padding:1px 6px; border-radius:4px; font-size:12px;
+  color:var(--accent);
+}
+
+/* ── Password change panel ── */
+.pw-section {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:22px 24px;
+}
+.pw-section h3 { font-family:var(--font-head); font-size:17px; margin-bottom:16px; }
+
+/* ── Toast ── */
+.toast {
+  position:fixed; bottom:24px; right:24px;
+  background:var(--ink); color:#fff;
+  padding:11px 18px; border-radius:9px;
+  font-size:13px; box-shadow:var(--shadow-lg);
+  opacity:0; transform:translateY(10px);
+  transition:all 0.25s; pointer-events:none; z-index:999;
+}
+.toast.show { opacity:1; transform:translateY(0); }
+.toast.success { background:var(--green); }
+.toast.error   { background:#c0392b; }
+
+/* ── View switcher ── */
+.view-wrap { }
+#viewDocuments { display:block; }
+#viewInstructions { display:none; }
+#viewSettings { display:none; }
+
+/* ── data.js snippet modal ── */
+.snippet-modal {
+  background:var(--card); border-radius:14px;
+  width:100%; max-width:760px; max-height:90vh;
+  display:flex; flex-direction:column;
+  box-shadow:var(--shadow-lg);
+  animation:modalIn 0.2s ease;
+}
+.snippet-head {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:22px 26px 16px; border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.snippet-title { font-family:var(--font-head); font-size:20px; }
+.snippet-sub { font-size:12px; color:var(--muted); margin-top:3px; }
+.snippet-body { flex:1; overflow:hidden; display:flex; flex-direction:column; padding:20px 26px; gap:14px; }
+.snippet-steps {
+  background:#f0f7f3; border:1px solid #b8ddc8; border-radius:9px;
+  padding:14px 16px; font-size:12.5px; line-height:1.7; color:#1a4a30;
+  flex-shrink:0;
+}
+.snippet-steps strong { color:#1a6b3c; }
+.snippet-steps ol { margin-left:16px; }
+.snippet-code-wrap {
+  flex:1; min-height:0; display:flex; flex-direction:column;
+  border:1.5px solid var(--border); border-radius:9px; overflow:hidden;
+}
+.snippet-code-toolbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:8px 14px; background:#fafaf8; border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.snippet-filename {
+  font-family:monospace; font-size:12px; color:var(--muted);
+  display:flex; align-items:center; gap:6px;
+}
+.snippet-filename span { color:var(--accent); font-weight:600; }
+.copy-btn {
+  display:inline-flex; align-items:center; gap:6px;
+  font-family:var(--font-body); font-size:12px; font-weight:600;
+  padding:5px 13px; border-radius:6px; border:none; cursor:pointer;
+  background:var(--ink); color:#fff; transition:all var(--t);
+}
+.copy-btn:hover { background:var(--accent); }
+.copy-btn.copied { background:var(--green); }
+.snippet-code {
+  flex:1; overflow-y:auto; margin:0; padding:16px;
+  font-family:'Courier New', monospace; font-size:11.5px;
+  line-height:1.6; background:#1e1e2e; color:#cdd6f4;
+  white-space:pre; tab-size:2;
+}
+.snippet-code .kw  { color:#cba6f7; }
+.snippet-code .str { color:#a6e3a1; }
+.snippet-code .num { color:#fab387; }
+.snippet-code .cmt { color:#6c7086; font-style:italic; }
+.snippet-foot {
+  padding:14px 26px 20px; border-top:1px solid var(--border);
+  display:flex; align-items:center; gap:10px; flex-shrink:0;
+}
+.snippet-note {
+  flex:1; font-size:12px; color:var(--muted); line-height:1.5;
+}
+.snippet-note strong { color:var(--amber); }
+
+/* ── Pending changes banner ── */
+.changes-banner {
+  display:none;
+  align-items:center; gap:12px;
+  background:#fff8e6; border:1px solid #f0d080;
+  border-radius:9px; padding:11px 16px; margin-bottom:16px;
+  font-size:13px; color:#6b4a00;
+}
+.changes-banner.visible { display:flex; }
+.changes-banner strong { color:var(--amber); }
+.banner-btn {
+  margin-left:auto; flex-shrink:0;
+  font-family:var(--font-body); font-size:12px; font-weight:700;
+  padding:6px 14px; border-radius:7px; border:none; cursor:pointer;
+  background:var(--amber); color:#fff; transition:opacity var(--t);
+}
+.banner-btn:hover { opacity:0.85; }
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN ── -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">Policy<em>Hub</em></div>
+    <div class="login-sub">Admin Panel — Authorised Access Only</div>
+    <label class="login-label">Password</label>
+    <input class="login-input" type="password" id="pwInput"
+      placeholder="Enter admin password"
+      onkeydown="if(event.key==='Enter') doLogin()">
+    <button class="login-btn" onclick="doLogin()">Sign In →</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<!-- ── APP SHELL ── -->
+<div id="appShell">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="logo">Policy<em>Hub</em></div>
+    <div class="admin-pill">Admin</div>
+    <div class="topbar-right">
+      <a href="index.html" class="top-btn">← View Site</a>
+      <button class="top-btn logout" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="body-wrap">
+
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="s-section">
+        <div class="s-heading">Manage</div>
+        <div class="s-item active" onclick="showView('documents', this)">📄 Documents</div>
+        <div class="s-item" onclick="showView('instructions', this)">📖 How to Update</div>
+        <div class="s-item" onclick="showView('settings', this)">⚙️ Settings</div>
+      </div>
+      <div class="s-section">
+        <div class="s-heading">Quick Add</div>
+        <div class="s-item" onclick="openAddModal()">➕ New Policy</div>
+        <div class="s-item" onclick="openSnippetModal()" id="sidebarSnippetBtn">
+          📋 Generate data.js
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main content -->
+    <div class="main-content">
+
+      <!-- ── DOCUMENTS VIEW ── -->
+      <div id="viewDocuments" class="view-wrap">
+
+        <!-- Stats -->
+        <div class="stats-row" id="statsRow"><!-- injected --></div>
+
+        <!-- Pending changes banner -->
+        <div class="changes-banner" id="changesBanner">
+          <span>⚠️ You have <strong id="changeCount">unsaved</strong> changes this session — generate an updated <strong>data.js</strong> file to make them permanent.</span>
+          <button class="banner-btn" onclick="openSnippetModal()">📋 Generate data.js</button>
+        </div>
+
+        <!-- Table section -->
+        <div class="section-header">
+          <div>
+            <div class="section-title">Policy Documents</div>
+            <div class="section-sub" id="tableSubtitle"></div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-secondary" onclick="openSnippetModal()" id="headerSnippetBtn" style="display:none">📋 Generate data.js</button>
+            <button class="btn btn-primary" onclick="openAddModal()">＋ Add New Policy</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-toolbar">
+            <div class="tbl-search">
+              <span>🔍</span>
+              <input type="text" id="adminSearch" placeholder="Search documents…" oninput="renderTable()">
+            </div>
+            <select class="filter-sel" id="catFilter" onchange="renderTable()">
+              <option value="">All Categories</option>
+            </select>
+            <select class="filter-sel" id="statusFilter" onchange="renderTable()">
+              <option value="">All Statuses</option>
+              <option value="live">Live</option>
+              <option value="review">Under Review</option>
+              <option value="draft">Draft</option>
+              <option value="coming">Coming Soon</option>
+            </select>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Document</th>
+                <th>Category</th>
+                <th>Version</th>
+                <th>Updated</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminTableBody"><!-- injected --></tbody>
+          </table>
+        </div>
+      </div><!-- /viewDocuments -->
+
+      <!-- ── INSTRUCTIONS VIEW ── -->
+      <div id="viewInstructions" class="view-wrap">
+        <div class="section-header">
+          <div>
+            <div class="section-title">How to Update the Policy Library</div>
+            <div class="section-sub">Step-by-step guide for administrators</div>
+          </div>
+        </div>
+
+        <div class="info-panel">
+          <h3>📄 Adding a New Policy</h3>
+          <ol class="step-list">
+            <li>Prepare your policy document as a PDF file. Name it clearly, e.g. <span class="code-inline">parental-leave-policy.pdf</span></li>
+            <li>Upload the PDF to the <span class="code-inline">docs/</span> folder in your SharePoint site's document library.</li>
+            <li>Come back to this Admin Panel and click <strong>＋ Add New Policy</strong>.</li>
+            <li>Fill in the title, category, description, version number, and the exact filename of your PDF.</li>
+            <li>Set the status to <strong>Live</strong> when ready to publish, or <strong>Draft</strong> to save without showing employees.</li>
+            <li>Click <strong>Save Policy</strong>. The new policy will appear on the employee site immediately.</li>
+          </ol>
+        </div>
+
+        <div class="info-panel">
+          <h3>✏️ Updating an Existing Policy</h3>
+          <ol class="step-list">
+            <li>Upload the updated PDF to the <span class="code-inline">docs/</span> folder. You can overwrite the old file, or use a new filename (e.g. <span class="code-inline">annual-leave-policy-v4.pdf</span>).</li>
+            <li>In the Admin Panel, find the policy in the table and click the <strong>✏️ Edit</strong> button.</li>
+            <li>Update the version number (e.g. v3.0 → v4.0), the filename if changed, and the Updated date.</li>
+            <li>Click <strong>Save Policy</strong>. Employees will see the new version immediately.</li>
+          </ol>
+        </div>
+
+        <div class="info-panel">
+          <h3>🗂 Adding a New Category</h3>
+          <ol class="step-list">
+            <li>Open the file <span class="code-inline">data.js</span> in a text editor (e.g. Notepad, VS Code).</li>
+            <li>Find the <span class="code-inline">categories</span> array near the top of the file.</li>
+            <li>Add a new entry:  <span class="code-inline">{ id: "legal", label: "Legal", icon: "⚖️" }</span></li>
+            <li>Save the file and re-upload it to SharePoint. The new category will appear in the sidebar automatically.</li>
+          </ol>
+        </div>
+
+        <div class="info-panel">
+          <h3>📁 SharePoint Folder Structure</h3>
+          <ol class="step-list">
+            <li>Your site should contain these files: <span class="code-inline">index.html</span>, <span class="code-inline">admin.html</span>, <span class="code-inline">data.js</span></li>
+            <li>All PDF policy documents go inside a subfolder called <span class="code-inline">docs/</span></li>
+            <li>When you upload a PDF, the filename in <span class="code-inline">data.js</span> must match exactly (case-sensitive).</li>
+            <li>Employees access the site via the SharePoint page URL — no login required for viewing.</li>
+            <li>Only share the <span class="code-inline">admin.html</span> URL with authorised administrators.</li>
+          </ol>
+        </div>
+      </div><!-- /viewInstructions -->
+
+      <!-- ── SETTINGS VIEW ── -->
+      <div id="viewSettings" class="view-wrap">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Settings</div>
+            <div class="section-sub">Manage configuration and admin access</div>
+          </div>
+        </div>
+
+        <div class="pw-section" style="max-width:460px; margin-bottom:20px;">
+          <h3>🔐 Change Admin Password</h3>
+          <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.5;">
+            The password is stored in <span class="code-inline">data.js</span>. After changing it here, copy the new value shown and update the <span class="code-inline">adminPassword</span> field in <span class="code-inline">data.js</span> to make it permanent.
+          </p>
+          <div class="form-group">
+            <label class="form-label">Current Password</label>
+            <input class="form-input" type="password" id="curPw" placeholder="Enter current password">
+          </div>
+          <div class="form-group">
+            <label class="form-label">New Password</label>
+            <input class="form-input" type="password" id="newPw" placeholder="Enter new password">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm New Password</label>
+            <input class="form-input" type="password" id="confPw" placeholder="Confirm new password">
+          </div>
+          <button class="btn btn-primary" onclick="changePassword()">Update Password</button>
+          <div id="pwMsg" style="margin-top:10px;font-size:12.5px;"></div>
+        </div>
+
+        <div class="pw-section" style="max-width:460px;">
+          <h3>📤 Export Policy List</h3>
+          <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.5;">
+            Download a CSV of all policy metadata for your records or audits.
+          </p>
+          <button class="btn btn-secondary" onclick="exportCSV()">⬇ Download as CSV</button>
+        </div>
+      </div><!-- /viewSettings -->
+
+    </div><!-- /main-content -->
+  </div><!-- /body-wrap -->
+</div><!-- /appShell -->
+
+<!-- ── ADD / EDIT MODAL ── -->
+<div class="overlay" id="editOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">Add New Policy</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <input type="hidden" id="editId">
+
+    <div class="form-group">
+      <label class="form-label">Policy Title <span>*</span></label>
+      <input class="form-input" type="text" id="fTitle" placeholder="e.g. Annual Leave Policy">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Category <span>*</span></label>
+        <select class="form-select" id="fCat"><!-- injected --></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status <span>*</span></label>
+        <select class="form-select" id="fStatus">
+          <option value="live">Live (visible to all staff)</option>
+          <option value="review">Under Review</option>
+          <option value="draft">Draft (hidden from staff)</option>
+          <option value="coming">Coming Soon (placeholder visible to staff)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Short Description <span>*</span></label>
+      <textarea class="form-textarea" id="fDesc" placeholder="One or two sentences employees will see on the card…"></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Version</label>
+        <input class="form-input" type="text" id="fVer" placeholder="e.g. v1.0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Last Updated</label>
+        <input class="form-input" type="date" id="fDate">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Policy Owner / Department</label>
+      <input class="form-input" type="text" id="fOwner" placeholder="e.g. HR Manager">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">PDF Filename <span>*</span></label>
+      <input class="form-input" type="text" id="fFile" placeholder="e.g. annual-leave-policy.pdf">
+      <div class="form-hint">Must exactly match the filename in the <strong>docs/</strong> folder on SharePoint.</div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="savePolicy()">💾 Save Policy</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CONFIRM DELETE MODAL ── -->
+<div class="overlay" id="confirmOverlay">
+  <div class="confirm-modal">
+    <div class="confirm-icon">🗑️</div>
+    <div class="confirm-title">Delete Policy?</div>
+    <div class="confirm-msg" id="confirmMsg">This will remove the policy from the library. The PDF file in the docs/ folder will not be deleted.</div>
+    <div class="confirm-btns">
+      <button class="btn btn-secondary" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ── DATA.JS SNIPPET MODAL ── -->
+<div class="overlay" id="snippetOverlay">
+  <div class="snippet-modal">
+    <div class="snippet-head">
+      <div>
+        <div class="snippet-title">📋 Your Updated data.js File</div>
+        <div class="snippet-sub">Copy this and replace the contents of <code>data.js</code> on SharePoint to save all changes permanently.</div>
+      </div>
+      <button class="modal-close" onclick="closeSnippetModal()">✕</button>
+    </div>
+    <div class="snippet-body">
+      <div class="snippet-steps">
+        <strong>3 steps to save your changes permanently:</strong>
+        <ol>
+          <li>Click <strong>Copy to Clipboard</strong> below</li>
+          <li>Open the <strong>data.js</strong> file in Notepad (or any text editor)</li>
+          <li>Select all (Ctrl+A), paste (Ctrl+V), then save and re-upload to SharePoint</li>
+        </ol>
+      </div>
+      <div class="snippet-code-wrap">
+        <div class="snippet-code-toolbar">
+          <div class="snippet-filename">📄 <span>data.js</span> — ready to upload to SharePoint</div>
+          <button class="copy-btn" id="copyBtn" onclick="copySnippet()">📋 Copy to Clipboard</button>
+        </div>
+        <pre class="snippet-code" id="snippetCode"></pre>
+      </div>
+    </div>
+    <div class="snippet-foot">
+      <div class="snippet-note">
+        <strong>⚠️ Important:</strong> This replaces the entire file. Any manual edits you made directly to data.js will be preserved as long as you copy <em>this</em> version (which includes all your admin panel changes).
+      </div>
+      <button class="btn btn-secondary" onclick="downloadSnippet()">⬇ Download data.js</button>
+      <button class="btn btn-primary" onclick="closeSnippetModal()">Done</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+// ── Auth ──
+function doLogin() {
+  const pw = document.getElementById('pwInput').value;
+  if (pw === POLICYHUB_CONFIG.adminPassword) {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appShell').classList.add('visible');
+    init();
+  } else {
+    const err = document.getElementById('loginError');
+    err.textContent = 'Incorrect password. Please try again.';
+    setTimeout(() => err.textContent = '', 3000);
+  }
+}
+
+function doLogout() {
+  location.reload();
+}
+
+// ── In-memory policy store (mirrors data.js) ──
+// In this static version, edits update the in-memory array and
+// display a data.js snippet the admin can copy to make changes permanent.
+let policies = JSON.parse(JSON.stringify(POLICYHUB_CONFIG.policies));
+let nextId   = Math.max(...policies.map(p => p.id)) + 1;
+let pendingDelete = null;
+
+// ── Init ──
+function init() {
+  buildCatSelects();
+  renderStats();
+  renderTable();
+  document.getElementById('tableSubtitle').textContent =
+    'Manage, edit and publish policy documents for your organisation.';
+}
+
+function buildCatSelects() {
+  const catFilter = document.getElementById('catFilter');
+  const fCat      = document.getElementById('fCat');
+  POLICYHUB_CONFIG.categories.forEach(c => {
+    catFilter.innerHTML += `<option value="${c.id}">${c.label}</option>`;
+    fCat.innerHTML      += `<option value="${c.id}">${c.label}</option>`;
+  });
+}
+
+// ── Stats ──
+function renderStats() {
+  const total  = policies.length;
+  const live   = policies.filter(p => p.status === 'live').length;
+  const review = policies.filter(p => p.status === 'review').length;
+  const draft  = policies.filter(p => p.status === 'draft').length;
+  const coming = policies.filter(p => p.status === 'coming').length;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-num">${total}</div>
+      <div class="stat-label">Total Documents</div>
+      <div class="stat-sub green">All categories</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">${live}</div>
+      <div class="stat-label">Live & Published</div>
+      <div class="stat-sub green">Visible to staff</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">${review}</div>
+      <div class="stat-label">Under Review</div>
+      <div class="stat-sub amber">${review > 0 ? 'Needs attention' : 'None pending'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">${coming}</div>
+      <div class="stat-label">Coming Soon</div>
+      <div class="stat-sub" style="color:#6b21a8">Placeholders</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">${draft}</div>
+      <div class="stat-label">Drafts</div>
+      <div class="stat-sub muted">Not yet published</div>
+    </div>`;
+}
+
+// ── Table ──
+function renderTable() {
+  const q      = document.getElementById('adminSearch').value.toLowerCase();
+  const cat    = document.getElementById('catFilter').value;
+  const status = document.getElementById('statusFilter').value;
+
+  let data = policies.filter(p => {
+    const matchQ  = !q || p.title.toLowerCase().includes(q) || (p.description||'').toLowerCase().includes(q);
+    const matchC  = !cat || p.category === cat;
+    const matchS  = !status || p.status === status;
+    return matchQ && matchC && matchS;
+  });
+
+  const statusHTML = {
+    live:   `<span class="status-pill live"><span class="s-dot"></span>Live</span>`,
+    draft:  `<span class="status-pill draft"><span class="s-dot"></span>Draft</span>`,
+    review: `<span class="status-pill review"><span class="s-dot"></span>Under Review</span>`,
+    coming: `<span class="status-pill coming"><span class="s-dot"></span>Coming Soon</span>`,
+  };
+
+  const tbody = document.getElementById('adminTableBody');
+  if (data.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--muted)">No documents match your filters.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map(p => {
+    const cat = POLICYHUB_CONFIG.categories.find(c => c.id === p.category);
+    return `<tr>
+      <td>
+        <div class="doc-cell">
+          <div class="doc-ico">📄</div>
+          <div>
+            <div class="doc-name">${p.title}</div>
+            <div class="doc-file">${p.file || 'No file set'}</div>
+          </div>
+        </div>
+      </td>
+      <td style="color:var(--muted);font-size:12.5px">${cat ? cat.label : p.category}</td>
+      <td style="font-weight:600;font-size:12.5px">${p.version}</td>
+      <td style="color:var(--muted);font-size:12px">${fmtDate(p.updated)}</td>
+      <td>${statusHTML[p.status] || ''}</td>
+      <td>
+        <div class="action-cell">
+          <button class="icon-btn" title="Edit" onclick="openEditModal(${p.id})">✏️</button>
+          <button class="icon-btn" title="Toggle status" onclick="toggleStatus(${p.id})">🔄</button>
+          <button class="icon-btn danger" title="Delete" onclick="openConfirm(${p.id})">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Modal: Add ──
+function openAddModal() {
+  document.getElementById('modalTitle').textContent = 'Add New Policy';
+  document.getElementById('editId').value   = '';
+  document.getElementById('fTitle').value   = '';
+  document.getElementById('fCat').value     = POLICYHUB_CONFIG.categories[0]?.id || '';
+  document.getElementById('fStatus').value  = 'live';
+  document.getElementById('fDesc').value    = '';
+  document.getElementById('fVer').value     = 'v1.0';
+  document.getElementById('fDate').value    = new Date().toISOString().split('T')[0];
+  document.getElementById('fOwner').value   = '';
+  document.getElementById('fFile').value    = '';
+  document.getElementById('editOverlay').classList.add('open');
+}
+
+// ── Modal: Edit ──
+function openEditModal(id) {
+  const p = policies.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('modalTitle').textContent = 'Edit Policy';
+  document.getElementById('editId').value   = id;
+  document.getElementById('fTitle').value   = p.title;
+  document.getElementById('fCat').value     = p.category;
+  document.getElementById('fStatus').value  = p.status;
+  document.getElementById('fDesc').value    = p.description;
+  document.getElementById('fVer').value     = p.version;
+  document.getElementById('fDate').value    = p.updated;
+  document.getElementById('fOwner').value   = p.owner || '';
+  document.getElementById('fFile').value    = p.file || '';
+  document.getElementById('editOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('editOverlay').classList.remove('open');
+}
+
+// ── Save ──
+function savePolicy() {
+  const title = document.getElementById('fTitle').value.trim();
+  const desc  = document.getElementById('fDesc').value.trim();
+  const file  = document.getElementById('fFile').value.trim();
+
+  if (!title) { showToast('Please enter a policy title.', 'error'); return; }
+  if (!desc)  { showToast('Please enter a description.', 'error'); return; }
+  if (!file)  { showToast('Please enter the PDF filename.', 'error'); return; }
+
+  const id = document.getElementById('editId').value;
+  const entry = {
+    id:          id ? parseInt(id) : nextId++,
+    title,
+    category:    document.getElementById('fCat').value,
+    status:      document.getElementById('fStatus').value,
+    description: desc,
+    version:     document.getElementById('fVer').value.trim() || 'v1.0',
+    updated:     document.getElementById('fDate').value || new Date().toISOString().split('T')[0],
+    owner:       document.getElementById('fOwner').value.trim(),
+    file,
+  };
+
+  if (id) {
+    const idx = policies.findIndex(p => p.id === parseInt(id));
+    if (idx >= 0) policies[idx] = entry;
+    showToast('Policy updated successfully ✓', 'success');
+  } else {
+    policies.push(entry);
+    showToast('Policy added successfully ✓', 'success');
+  }
+
+  closeModal();
+  renderStats();
+  renderTable();
+  showDataJsReminder();
+}
+
+// ── Toggle status ──
+function toggleStatus(id) {
+  const p = policies.find(x => x.id === id);
+  if (!p) return;
+  const cycle = { live: 'review', review: 'draft', draft: 'coming', coming: 'live' };
+  p.status = cycle[p.status] || 'live';
+  renderStats();
+  renderTable();
+  showToast(`Status changed to: ${p.status}`, 'success');
+  showDataJsReminder();
+}
+
+// ── Delete ──
+function openConfirm(id) {
+  pendingDelete = id;
+  const p = policies.find(x => x.id === id);
+  document.getElementById('confirmMsg').textContent =
+    `This will remove "${p?.title}" from the library. The PDF file in the docs/ folder will not be deleted.`;
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirmOverlay').classList.remove('open'); pendingDelete = null; }
+function confirmDelete() {
+  if (pendingDelete === null) return;
+  policies = policies.filter(p => p.id !== pendingDelete);
+  closeConfirm();
+  renderStats();
+  renderTable();
+  showToast('Policy deleted.', 'success');
+  showDataJsReminder();
+}
+
+// ── Change tracking ──
+let changesMade = false;
+let changeCount = 0;
+
+function markChanged() {
+  changesMade = true;
+  changeCount++;
+  document.getElementById('changesBanner').classList.add('visible');
+  document.getElementById('changeCount').textContent = changeCount + (changeCount === 1 ? ' change' : ' changes');
+  document.getElementById('headerSnippetBtn').style.display = 'inline-flex';
+  // Highlight sidebar button
+  document.getElementById('sidebarSnippetBtn').style.background = 'rgba(138,90,0,0.25)';
+  document.getElementById('sidebarSnippetBtn').style.color = '#f0b840';
+}
+
+// ── Reminder to update data.js ──
+function showDataJsReminder() {
+  markChanged();
+  setTimeout(() => {
+    showToast('Changes saved in session — click "Generate data.js" to make them permanent', 'success');
+  }, 600);
+}
+
+// ── Generate full data.js file content ──
+function generateDataJs() {
+  const cfg = POLICYHUB_CONFIG;
+  const pw  = cfg.adminPassword;
+
+  const catsStr = cfg.categories.map(c =>
+    `    { id: "${c.id}", label: "${c.label}", icon: "${c.icon}" }`
+  ).join(',\n');
+
+  const policiesStr = policies.map(p => `    {
+      id: ${p.id},
+      title: "${p.title.replace(/"/g, '\\"')}",
+      category: "${p.category}",
+      description: "${(p.description||'').replace(/"/g, '\\"')}",
+      file: "${p.file || ''}",
+      version: "${p.version || 'v1.0'}",
+      updated: "${p.updated || ''}",
+      status: "${p.status}",
+      owner: "${(p.owner||'').replace(/"/g, '\\"')}"
+    }`).join(',\n');
+
+  return `// ============================================================
+//  PolicyHub — data.js
+//  Edit this file to add, update or remove policies.
+//  You do NOT need to touch index.html or admin.html.
+//  Last generated: ${new Date().toLocaleString('en-GB')}
+// ============================================================
+
+const POLICYHUB_CONFIG = {
+
+  // ── Organisation name shown in the header ──
+  orgName: "${cfg.orgName}",
+  orgTagline: "${cfg.orgTagline || 'Policy & Document Library'}",
+
+  // ── Admin password ──
+  adminPassword: "${pw}",
+
+  // ── Categories ──
+  categories: [
+${catsStr}
+  ],
+
+  // ── Policies ──
+  policies: [
+${policiesStr}
+  ]
+};`;
+}
+
+// ── Snippet modal ──
+function openSnippetModal() {
+  const code = generateDataJs();
+  // Syntax-highlight key tokens
+  const highlighted = code
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/(\/\/[^\n]*)/g, '<span class="cmt">$1</span>')
+    .replace(/\b(const|let|var|true|false|null)\b/g, '<span class="kw">$1</span>')
+    .replace(/("(?:[^"\\]|\\.)*")/g, '<span class="str">$1</span>')
+    .replace(/\b(\d+)\b/g, '<span class="num">$1</span>');
+  document.getElementById('snippetCode').innerHTML = highlighted;
+  document.getElementById('copyBtn').textContent = '📋 Copy to Clipboard';
+  document.getElementById('copyBtn').className = 'copy-btn';
+  document.getElementById('snippetOverlay').classList.add('open');
+}
+
+function closeSnippetModal() {
+  document.getElementById('snippetOverlay').classList.remove('open');
+}
+
+function copySnippet() {
+  const code = generateDataJs();
+  navigator.clipboard.writeText(code).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ Copied!';
+    btn.className = 'copy-btn copied';
+    showToast('data.js copied to clipboard — paste into your file and save', 'success');
+    setTimeout(() => {
+      btn.textContent = '📋 Copy to Clipboard';
+      btn.className = 'copy-btn';
+    }, 3000);
+  }).catch(() => {
+    // Fallback for older browsers
+    const ta = document.createElement('textarea');
+    ta.value = generateDataJs();
+    document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Copied! Paste into data.js and re-upload to SharePoint.', 'success');
+  });
+}
+
+function downloadSnippet() {
+  const code = generateDataJs();
+  const blob = new Blob([code], { type: 'text/javascript' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'data.js';
+  a.click();
+  showToast('data.js downloaded — upload this file to SharePoint to replace the old one', 'success');
+}
+
+// ── View switcher ──
+function showView(view, el) {
+  document.querySelectorAll('.s-item').forEach(i => {
+    i.classList.remove('active');
+    // preserve snippet button highlight if changes made
+    if (i.id === 'sidebarSnippetBtn' && changesMade) {
+      i.style.background = 'rgba(138,90,0,0.25)';
+      i.style.color = '#f0b840';
+    }
+  });
+  el.classList.add('active');
+  if (el.id !== 'sidebarSnippetBtn') {
+    el.style.background = '';
+    el.style.color = '';
+  }
+  document.getElementById('viewDocuments').style.display    = view === 'documents'    ? 'block' : 'none';
+  document.getElementById('viewInstructions').style.display = view === 'instructions' ? 'block' : 'none';
+  document.getElementById('viewSettings').style.display     = view === 'settings'     ? 'block' : 'none';
+}
+
+// ── Password ──
+function changePassword() {
+  const cur  = document.getElementById('curPw').value;
+  const nw   = document.getElementById('newPw').value;
+  const conf = document.getElementById('confPw').value;
+  const msg  = document.getElementById('pwMsg');
+
+  if (cur !== POLICYHUB_CONFIG.adminPassword) {
+    msg.style.color = '#c0392b';
+    msg.textContent = '✗ Current password is incorrect.';
+    return;
+  }
+  if (nw.length < 8) {
+    msg.style.color = '#c0392b';
+    msg.textContent = '✗ New password must be at least 8 characters.';
+    return;
+  }
+  if (nw !== conf) {
+    msg.style.color = '#c0392b';
+    msg.textContent = '✗ Passwords do not match.';
+    return;
+  }
+  msg.style.color = '#1a6b3c';
+  msg.innerHTML = `✓ Password updated in this session. To make it permanent, open <code>data.js</code> and change <code>adminPassword</code> to: <strong>${nw}</strong>`;
+  POLICYHUB_CONFIG.adminPassword = nw;
+  ['curPw','newPw','confPw'].forEach(id => document.getElementById(id).value = '');
+}
+
+// ── Export CSV ──
+function exportCSV() {
+  const headers = ['ID','Title','Category','Version','Updated','Status','Owner','File'];
+  const rows = policies.map(p => [
+    p.id, `"${p.title}"`, p.category, p.version, p.updated, p.status, p.owner || '', p.file || ''
+  ]);
+  const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'policyhub-export.csv';
+  a.click();
+  showToast('CSV exported ✓', 'success');
+}
+
+// ── Utils ──
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' ' + type : '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+</script>
+</body>
+</html>
